@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Daily Task Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f4f1e6;
+    --surface:#ffffff;
+    --surface-alt:#faf7ee;
+    --border:rgba(47,82,51,0.14);
+    --border-strong:rgba(47,82,51,0.32);
+    --spine:#3c2f24;
+    --gold:#b8860b;
+    --gold-bright:#d6a92e;
+    --ink:#2b2a26;
+    --muted:#7d7867;
+    --accent:#2f5233;
+    --accent-bright:#3f6b46;
+    --done:#3f6b46;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(ellipse at top left, rgba(184,134,11,0.06), transparent 55%),
+      radial-gradient(ellipse at bottom right, rgba(47,82,51,0.06), transparent 55%),
+      var(--bg);
+    font-family:'Inter', sans-serif;
+    color:var(--ink);
+    display:flex;
+    justify-content:center;
+    padding:32px 16px 80px;
+  }
+  .ledger{
+    width:100%;
+    max-width:900px;
+    position:relative;
+    padding-left:34px;
+  }
+  /* signature element: a binder spine with gold rings, like an old logbook */
+  .ledger::before{
+    content:"";
+    position:absolute;
+    top:6px; bottom:6px; left:0;
+    width:14px;
+    background:linear-gradient(180deg, #4a3a2c, var(--spine));
+    border-radius:7px;
+    box-shadow: inset -2px 0 4px rgba(0,0,0,0.25);
+  }
+  .ledger::after{
+    content:"";
+    position:absolute;
+    top:28px; bottom:28px; left:3px;
+    width:8px;
+    background-image: repeating-radial-gradient(circle at 4px 0, var(--gold-bright) 0 3px, transparent 3.5px 42px);
+    opacity:0.9;
+  }
+  header{ padding-bottom:22px; border-bottom:1px solid var(--border); margin-bottom:22px; }
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:2rem;
+    margin:0 0 4px;
+    color:var(--ink);
+    letter-spacing:0.2px;
+  }
+  .date{
+    font-family:'IBM Plex Mono', monospace;
+    color:var(--muted);
+    font-size:0.85rem;
+    letter-spacing:0.5px;
+  }
+  .quote{
+    margin:16px 0 0;
+    padding-left:14px;
+    border-left:2px solid var(--gold);
+    font-family:'Fraunces', serif;
+    font-style:italic;
+    font-weight:500;
+    font-size:1.05rem;
+    line-height:1.55;
+    color:var(--accent);
+  }
+  nav.tabs{ display:flex; gap:8px; margin-bottom:20px; }
+  .tab{
+    flex:1;
+    padding:11px 14px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:8px;
+    color:var(--muted);
+    font-family:'Inter', sans-serif;
+    font-weight:600;
+    font-size:0.92rem;
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .tab:hover{ border-color:var(--border-strong); color:var(--ink); }
+  .tab.active{
+    background:linear-gradient(180deg, var(--gold-bright), var(--gold));
+    color:#2b1e04;
+    border-color:transparent;
+  }
+  .panel{ display:none; }
+  .panel.active{ display:block; }
+  .hint{ color:var(--muted); font-size:0.82rem; margin-bottom:14px; }
+  .grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:620px){ .grid{ grid-template-columns:1fr; } }
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:14px 16px;
+    box-shadow:0 1px 2px rgba(43,42,38,0.04);
+    transition:border-color .15s ease;
+  }
+  .card:hover{ border-color:var(--border-strong); }
+
+  .task-card{ display:flex; gap:12px; align-items:flex-start; cursor:pointer; }
+  .task-card.done{ opacity:0.6; }
+  .task-card.done .task-label{ text-decoration:line-through; }
+  .checkbox{
+    flex:none;
+    width:19px; height:19px;
+    margin-top:2px;
+    border:2px solid var(--gold);
+    border-radius:4px;
+    display:flex; align-items:center; justify-content:center;
+    background:var(--surface);
+  }
+  .task-card.done .checkbox{ background:var(--done); border-color:var(--done); }
+  .checkbox svg{ width:12px; height:12px; opacity:0; }
+  .task-card.done .checkbox svg{ opacity:1; }
+  .task-num{
+    font-family:'IBM Plex Mono', monospace;
+    color:var(--gold);
+    font-size:0.8rem;
+    margin-right:6px;
+  }
+  .task-label{ font-size:0.95rem; line-height:1.4; color:var(--ink); }
+
+  .goal-title{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    color:var(--accent);
+    font-size:0.98rem;
+    margin-bottom:8px;
+  }
+  .goal-input{
+    width:100%;
+    min-height:56px;
+    resize:vertical;
+    background:var(--surface-alt);
+    border:1px solid var(--border);
+    border-radius:6px;
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+    font-size:0.88rem;
+    padding:8px 10px;
+  }
+  .goal-input:focus{ outline:none; border-color:var(--gold); }
+  .goal-input::placeholder{ color:var(--muted); }
+
+  .shuffle{
+    margin-top:20px;
+    width:100%;
+    padding:13px;
+    border:none;
+    border-radius:9px;
+    background:linear-gradient(180deg, var(--gold-bright), var(--gold));
+    color:#2b1e04;
+    font-weight:600;
+    font-size:0.95rem;
+    cursor:pointer;
+  }
+  .shuffle:hover{ filter:brightness(1.05); }
+
+  .banner{
+    background:var(--surface);
+    border:1px solid var(--border-strong);
+    border-radius:10px;
+    padding:14px 16px;
+    color:var(--accent);
+    font-weight:600;
+    font-size:0.9rem;
+    margin-bottom:16px;
+  }
+  .stack{ display:flex; flex-direction:column; gap:10px; }
+  .hist-row{ display:flex; flex-direction:column; gap:8px; }
+  .hist-top{ display:flex; justify-content:space-between; align-items:baseline; }
+  .hist-date{ font-family:'IBM Plex Mono', monospace; font-size:0.9rem; color:var(--ink); }
+  .hist-pct{ font-family:'IBM Plex Mono', monospace; color:var(--gold); font-weight:600; }
+  .hist-sub{ color:var(--muted); font-size:0.8rem; }
+  .bar-track{ height:6px; border-radius:3px; background:var(--surface-alt); overflow:hidden; }
+  .bar-fill{ height:100%; background:linear-gradient(90deg, var(--gold), var(--done)); }
+
+  .empty{ color:var(--muted); font-size:0.88rem; padding:6px 0; }
+
+  #error-banner{
+    display:none;
+    position:fixed;
+    top:16px; left:50%;
+    transform:translateX(-50%);
+    background:#fdeeee;
+    border:1px solid #c46a6a;
+    color:#7a2020;
+    padding:10px 16px;
+    border-radius:8px;
+    font-size:0.85rem;
+    font-weight:600;
+    max-width:90%;
+    z-index:50;
+    box-shadow:0 4px 12px rgba(0,0,0,0.12);
+  }
+</style>
+</head>
+<body>
+<div id="error-banner"></div>
+<div class="ledger">
+  <header>
+    <h1>Daily Task Tracker</h1>
+    <div class="date" id="today-date"></div>
+    <p class="quote">"Discipline is a quiet ledger. No one reads it aloud, but on the day it is asked for, it answers for you."</p>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="today">Today</button>
+    <button class="tab" data-tab="history">History</button>
+    <button class="tab" data-tab="goals">Weekly Goals</button>
+  </nav>
+
+  <section id="panel-today" class="panel active">
+    <div class="hint">Tap any box to check off — saved to your Sheet automatically.</div>
+    <div id="today-list" class="grid"></div>
+    <button class="shuffle" id="shuffle-btn">Shuffle &amp; log today</button>
+  </section>
+
+  <section id="panel-history" class="panel">
+    <div class="banner" id="streak-banner">Loading streak…</div>
+    <div id="history-list" class="stack"></div>
+  </section>
+
+  <section id="panel-goals" class="panel">
+    <div class="hint">Tap any box to edit — saved to your Sheet automatically.</div>
+    <div id="goals-list" class="grid"></div>
+  </section>
+</div>
+
+<script>
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby6asrS0m7Igyr5JTUnoZ8PdNVuqs44g8bMqtVeWJ6GZmsmD94G5afE7dnlO4h3qC868g/exec';
+
+  const todayList = document.getElementById('today-list');
+  const goalsList = document.getElementById('goals-list');
+  const historyList = document.getElementById('history-list');
+  const streakBanner = document.getElementById('streak-banner');
+
+  document.getElementById('today-date').textContent =
+    new Date().toLocaleDateString(undefined, { weekday:'long', year:'numeric', month:'short', day:'numeric' });
+
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+    });
+  });
+
+  const checkIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="#f4f1e6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+
+  function renderToday(tasks) {
+    todayList.innerHTML = '';
+    if (!tasks.length) { todayList.innerHTML = '<div class="empty">No tasks in the Today sheet yet.</div>'; return; }
+    tasks.forEach((t, idx) => {
+      const card = document.createElement('div');
+      card.className = 'card task-card' + (t.done ? ' done' : '');
+      card.innerHTML =
+        '<div class="checkbox">' + checkIcon + '</div>' +
+        '<div class="task-label"><span class="task-num">' + (idx + 1) + '.</span>' + escapeHtml(t.task) + '</div>';
+      card.addEventListener('click', () => toggleTask(t.row, !t.done, card));
+      todayList.appendChild(card);
+    });
+  }
+
+  function renderGoals(goals) {
+    goalsList.innerHTML = '';
+    if (!goals.length) { goalsList.innerHTML = '<div class="empty">No tasks in the Goals sheet yet.</div>'; return; }
+    goals.forEach(g => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML =
+        '<div class="goal-title">' + escapeHtml(g.task) + '</div>' +
+        '<textarea class="goal-input" placeholder="What should this look like by end of week?">' + escapeHtml(g.goal || '') + '</textarea>';
+      const textarea = card.querySelector('textarea');
+      let debounce;
+      textarea.addEventListener('input', () => {
+        clearTimeout(debounce);
+        debounce = setTimeout(() => saveGoal(g.row, textarea.value), 500);
+      });
+      goalsList.appendChild(card);
+    });
+  }
+
+  function renderHistory(history) {
+    historyList.innerHTML = '';
+    if (!history.length) {
+      historyList.innerHTML = '<div class="empty">No days logged yet — hit "Shuffle & log today" once you finish today\'s tasks.</div>';
+      streakBanner.textContent = 'No active streak yet — complete all tasks today to start one';
+      return;
+    }
+    const sorted = [...history].sort((a, b) => new Date(b.date) - new Date(a.date));
+    let streak = 0;
+    for (const day of sorted) {
+      if (day.total > 0 && day.completed === day.total) streak++;
+      else break;
+    }
+    streakBanner.textContent = streak > 0
+      ? streak + '-day streak — keep the ledger unbroken'
+      : 'No active streak yet — complete all tasks today to start one';
+
+    sorted.forEach(day => {
+      const pct = day.total > 0 ? Math.round((day.completed / day.total) * 100) : 0;
+      const row = document.createElement('div');
+      row.className = 'card hist-row';
+      row.innerHTML =
+        '<div class="hist-top"><span class="hist-date">' + formatDate(day.date) + '</span><span class="hist-pct">' + pct + '%</span></div>' +
+        '<div class="hist-sub">' + day.completed + ' / ' + day.total + ' tasks</div>' +
+        '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div>';
+      historyList.appendChild(row);
+    });
+  }
+
+  function formatDate(d) {
+    const dt = new Date(d);
+    return isNaN(dt) ? d : dt.toLocaleDateString(undefined, { year:'numeric', month:'short', day:'numeric' });
+  }
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+  }
+
+  function loadData() {
+    fetch(SCRIPT_URL)
+      .then(r => r.json())
+      .then(data => {
+        renderToday(data.tasks || []);
+        renderGoals(data.goals || []);
+        renderHistory(data.history || []);
+      })
+      .catch(err => {
+        todayList.innerHTML = '<div class="empty">Could not reach the Sheet. Check SCRIPT_URL and your deployment access.</div>';
+        console.error(err);
+      });
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('error-banner');
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.style.display = 'none'; }, 6000);
+  }
+
+  function post(payload) {
+    return fetch(SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    }).then(r => {
+      if (!r.ok) throw new Error('Server responded with ' + r.status + ' — check deployment access is set to "Anyone".');
+      return r.text().then(text => {
+        try {
+          const json = JSON.parse(text);
+          if (!json.ok) throw new Error('Sheet rejected the request.');
+          return json;
+        } catch (e) {
+          // Response wasn't JSON — usually means a Google sign-in page came back instead
+          throw new Error('Unexpected response — the deployment may require login. Set "Who has access" to "Anyone" and redeploy.');
+        }
+      });
+    });
+  }
+
+  function toggleTask(row, done, card) {
+    card.classList.toggle('done', done);
+    post({ action: 'toggle', row, done }).catch(err => {
+      card.classList.toggle('done', !done);
+      showError('Could not save checkbox: ' + err.message);
+    });
+  }
+
+  function saveGoal(row, goal) {
+    post({ action: 'saveGoal', row, goal }).catch(err => showError('Could not save goal: ' + err.message));
+  }
+
+  document.getElementById('shuffle-btn').addEventListener('click', () => {
+    post({ action: 'shuffle' }).then(loadData).catch(err => showError('Shuffle failed: ' + err.message));
+  });
+
+  loadData();
+</script>
+</body>
+</html>
